@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <title>在线购物折扣网站</title>
+    <style>
+        /* 照抄参考网页的CSS样式 */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: inline-block;
+            width: 100px;
+        }
+        input, select {
+            padding: 5px;
+            width: 200px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            background-color: #f9f9f9;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 第一个方面：document.write()提醒 -->
+<script>
+    document.write("<h3>购物优惠提醒：VIP客户享9折，加急服务加收10%费用，每小时前10分钟下单享85折！</h3>");
+</script>
+
+<h2>在线购物系统</h2>
+
+<!-- 第二个方面：模拟时钟 -->
+<div id="clock"></div>
+<div id="timeDiscountInfo"></div>
+
+<!-- 第三个方面：订单表单 -->
+<div class="form-group">
+    <label for="customerName">客户名称：</label>
+    <input type="text" id="customerName">
+    <span id="nameError" style="color:red;"></span>
+</div>
+
+<div class="form-group">
+    <label for="price">商品单价：</label>
+    <input type="text" id="price">
+    <span id="priceError" style="color:red;"></span>
+</div>
+
+<div class="form-group">
+    <label for="quantity">数量：</label>
+    <input type="text" id="quantity">
+    <span id="quantityError" style="color:red;"></span>
+</div>
+
+<div class="form-group">
+    <label for="isVip">客户类型：</label>
+    <select id="isVip">
+        <option value="false">普通客户</option>
+        <option value="true">VIP客户</option>
+    </select>
+</div>
+
+<div class="form-group">
+    <label for="isUrgent">是否加急：</label>
+    <select id="isUrgent">
+        <option value="false">否</option>
+        <option value="true">是</option>
+    </select>
+</div>
+
+<button onclick="addOrder()">添加订单</button>
+<button onclick="clearForm()">清空</button>
+
+<!-- 第四个方面：订单结果 -->
+<div id="orderResult" class="result">
+    订单计算结果将显示在这里
+</div>
+
+<!-- 第五个方面：成交历史 -->
+<h3>成交历史</h3>
+<div id="historyTable"></div>
+
+<script>
+    // 第二个方面：模拟时钟和时间折扣提醒
+    function updateClock() {
+        var now = new Date();
+        var year = now.getFullYear();
+        var month = now.getMonth() + 1;
+        var date = now.getDate();
+        var day = now.getDay();
+        var hours = now.getHours();
+        var minutes = now.getMinutes();
+        var seconds = now.getSeconds();
+        
+        // 星期几转换
+        var weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+        
+        // 显示时钟
+        document.getElementById("clock").innerHTML = 
+            "当前时间：" + year + "年" + month + "月" + date + "日 星期" + weekdays[day] + " " + 
+            hours + ":" + (minutes<10?"0":"") + minutes + ":" + (seconds<10?"0":"") + seconds;
+        
+        // 时间折扣提醒（照抄作业要求的if语句）
+        var minute = now.getMinutes();
+        if (minute >= 0 && minute <= 9) {
+            document.getElementById("timeDiscountInfo").innerHTML = 
+                "<p style='color:green;'>当前时间享受85折优惠！(每小时前10分钟)</p>";
+        } else {
+            document.getElementById("timeDiscountInfo").innerHTML = 
+                "<p>当前时间无时间折扣，请在每小时的00-09分钟内下单享受85折</p>";
+        }
+    }
+    
+    // 每秒更新时钟
+    setInterval(updateClock, 1000);
+    updateClock(); // 立即执行一次
+    
+    // 第三个方面：拦截错误数据（照抄作业要求）
+    function validateData() {
+        var isValid = true;
+        
+        // 清空错误信息
+        document.getElementById("nameError").innerHTML = "";
+        document.getElementById("priceError").innerHTML = "";
+        document.getElementById("quantityError").innerHTML = "";
+        
+        // 检查客户名称
+        var customerName = document.getElementById("customerName").value;
+        if (customerName === "") {
+            document.getElementById("nameError").innerHTML = "客户名称不能为空";
+            isValid = false;
+        }
+        
+        // 检查商品单价
+        var price = document.getElementById("price").value;
+        if (price === "" || isNaN(price) || parseFloat(price) <= 0) {
+            document.getElementById("priceError").innerHTML = "商品单价必须是大于0的数字";
+            isValid = false;
+        }
+        
+        // 检查数量
+        var quantity = document.getElementById("quantity").value;
+        if (quantity === "" || isNaN(quantity) || parseInt(quantity) <= 0 || !Number.isInteger(parseFloat(quantity))) {
+            document.getElementById("quantityError").innerHTML = "数量必须是大于0的整数";
+            isValid = false;
+        }
+        
+        return isValid;
+    }
+    
+    // 存储所有订单
+    var allOrders = [];
+    
+    // 第四个方面：实现折扣和加价（按照作业要求逐步计算）
+    function addOrder() {
+        // 先验证数据
+        if (!validateData()) {
+            alert("请检查输入数据！");
+            return;
+        }
+        
+        // 获取表单数据
+        var customerName = document.getElementById("customerName").value;
+        var price = parseFloat(document.getElementById("price").value);
+        var quantity = parseInt(document.getElementById("quantity").value);
+        var isVip = document.getElementById("isVip").value === "true";
+        var isUrgent = document.getElementById("isUrgent").value === "true";
+        
+        // 获取当前时间的分钟值
+        var now = new Date();
+        var minute = now.getMinutes();
+        
+        // ① 正常总价
+        var baseTotal = price * quantity;
+        
+        // ② VIP折扣
+        var afterVip = isVip ? baseTotal * 0.9 : baseTotal;
+        
+        // ③ 加急费用（按照学号1规则修改）
+        var afterUrgent;
+        if (isUrgent) {
+            // 学号1的特殊规则：VIP且加急，不加价
+            if (isVip) {
+                afterUrgent = afterVip;  // VIP加急免费
+            } else {
+                afterUrgent = afterVip * 1.1;  // 非VIP加急加价10%
+            }
+        } else {
+            afterUrgent = afterVip;
+        }
+        
+        // ④ 时间折扣
+        var hitTimeDiscount = false;
+        var afterTime;
+        if (minute >= 0 && minute <= 9) {
+            afterTime = afterUrgent * 0.85;
+            hitTimeDiscount = true;
+        } else {
+            afterTime = afterUrgent;
+        }
+        var finalTotal = afterTime;
+        
+        // 生成显示结果
+        var tipsHtml = "";
+        tipsHtml += "<p>客户：" + customerName + "</p>";
+        tipsHtml += "<p>单价：" + price.toFixed(2) + " 元</p>";
+        tipsHtml += "<p>数量：" + quantity + " 件</p>";
+        tipsHtml += "<p>客户类型：" + (isVip ? "VIP客户" : "普通客户") + "</p>";
+        tipsHtml += "<p>是否加急：" + (isUrgent ? "是" : "否") + "</p>";
+        tipsHtml += "<p>下单时间（分钟）：" + minute + "</p>";
+        tipsHtml += "<hr>";
+        tipsHtml += "<p>① 基础总价：" + baseTotal.toFixed(2) + " 元</p>";
+        tipsHtml += "<p>② VIP折扣后：" + afterVip.toFixed(2) + " 元</p>";
+        tipsHtml += "<p>③ 加急处理后：" + afterUrgent.toFixed(2) + " 元</p>";
+        
+        if (hitTimeDiscount) {
+            tipsHtml += "<p>④ 时间折扣（85折）后：" + afterTime.toFixed(2) + " 元</p>";
+        } else {
+            tipsHtml += "<p>④ 无时间折扣：" + afterTime.toFixed(2) + " 元</p>";
+        }
+        
+        // 学号1的特殊规则提示
+        if (isVip && isUrgent) {
+            tipsHtml += "<p style='color:blue;'>※ 学号1规则：VIP加急免费已应用</p>";
+        }
+        
+        tipsHtml += "<p><strong>最终金额：" + finalTotal.toFixed(2) + " 元</strong></p>";
+        
+        // 显示结果
+        document.getElementById("orderResult").innerHTML = tipsHtml;
+        
+        // 保存订单到数组
+        var order = {
+            customerName: customerName,
+            price: price,
+            quantity: quantity,
+            isVip: isVip,
+            isUrgent: isUrgent,
+            baseTotal: baseTotal,
+            afterVip: afterVip,
+            afterUrgent: afterUrgent,
+            hitTimeDiscount: hitTimeDiscount,
+            finalTotal: finalTotal,
+            minute: minute
+        };
+        
+        // 使用push方法添加到数组（照抄作业要求）
+        allOrders.push(order);
+        
+        // 更新历史记录
+        renderDashboard();
+    }
+    
+    // 第五个方面：实现卖家浏览成交历史（照抄作业要求）
+    function renderDashboard() {
+        var tableHtml = "<table>";
+        tableHtml += "<tr><th>序号</th><th>客户</th><th>单价</th><th>数量</th><th>VIP</th><th>加急</th><th>时间折扣</th><th>最终金额</th></tr>";
+        
+        for (var i = 0; i < allOrders.length; i++) {
+            var order = allOrders[i];
+            tableHtml += "<tr>";
+            tableHtml += "<td>" + (i + 1) + "</td>";
+            tableHtml += "<td>" + order.customerName + "</td>";
+            tableHtml += "<td>" + order.price.toFixed(2) + "</td>";
+            tableHtml += "<td>" + order.quantity + "</td>";
+            tableHtml += "<td>" + (order.isVip ? "是" : "否") + "</td>";
+            tableHtml += "<td>" + (order.isUrgent ? "是" : "否") + "</td>";
+            tableHtml += "<td>" + (order.hitTimeDiscount ? "是" : "否") + "</td>";
+            tableHtml += "<td>" + order.finalTotal.toFixed(2) + "</td>";
+            tableHtml += "</tr>";
+        }
+        
+        tableHtml += "</table>";
+        
+        // 添加统计信息
+        if (allOrders.length > 0) {
+            var totalAmount = 0;
+            for (var i = 0; i < allOrders.length; i++) {
+                totalAmount += allOrders[i].finalTotal;
+            }
+            tableHtml += "<p>订单总数：" + allOrders.length + "，成交总额：" + totalAmount.toFixed(2) + "元</p>";
+        }
+        
+        document.getElementById("historyTable").innerHTML = tableHtml;
+    }
+    
+    // 清空表单函数
+    function clearForm() {
+        document.getElementById("customerName").value = "";
+        document.getElementById("price").value = "";
+        document.getElementById("quantity").value = "";
+        document.getElementById("isVip").value = "false";
+        document.getElementById("isUrgent").value = "false";
+        document.getElementById("nameError").innerHTML = "";
+        document.getElementById("priceError").innerHTML = "";
+        document.getElementById("quantityError").innerHTML = "";
+        document.getElementById("orderResult").innerHTML = "订单计算结果将显示在这里";
+    }
+    
+    // 初始渲染历史记录
+    renderDashboard();
+</script>
+
+</body>
+</html>
